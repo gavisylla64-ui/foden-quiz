@@ -329,3 +329,140 @@ var oc=$("oc");if(oc)oc.insertAdjacentHTML("beforeend",'<div class="wave w2"></d
 function ng(){var h=new Date().getHours();document.body.classList.toggle("night",h>=19||h<6)}
 ng();setInterval(ng,6e5);
 })();
+
+/* ===== Foden-Quiz : DUEL À DISTANCE (MQTT public gratuit, sans compte, sans clé) ===== */
+(function(){
+var BROKER="wss://broker.hivemq.com:8884/mqtt",LIB="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js",D=null;
+function $(i){return document.getElementById(i)}
+function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function ava(){return S.avatar||"🙂"}
+function cl(s,m){return String(s==null?"":s).slice(0,m||12)}
+function num(x,m){x=Math.floor(+x);return isFinite(x)&&x>=0?Math.min(x,m):0}
+function L(p,s){return p.avatar+" "+p.pseudo+" : "+s}
+function mkCode(){var c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",s="FOD";for(var i=0;i<3;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
+function pickQs(th,n){var all=Q.slice(),pool=th==="mix"?all:all.filter(function(q){return q[0]===th}),r=shuffle(pool).slice(0,n);
+ if(r.length<n)r=r.concat(shuffle(all.filter(function(q){return r.indexOf(q)<0})).slice(0,n-r.length));return r}
+function okQs(a){return Array.isArray(a)&&a.length>=1&&a.length<=20&&a.every(function(q){return Array.isArray(q)&&typeof q[0]==="string"&&typeof q[1]==="string"&&Array.isArray(q[2])&&q[2].length>=2&&q[2].length<=6&&q[2].every(function(x){return typeof x==="string"})&&q[3]===0&&typeof q[4]==="string"})}
+function copy(t){var ok=function(){toast("📋 Code copié !")};
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,function(){old(t)})}else old(t)}
+function old(t){var e=document.createElement("textarea");e.value=t;e.style.cssText="position:fixed;opacity:0";document.body.appendChild(e);e.select();e.setSelectionRange(0,99);
+ try{document.execCommand("copy");toast("📋 Code copié !")}catch(x){toast("Note bien le code : "+t)}e.remove()}
+
+// ---- Fermer proprement la connexion ----
+function closeDuel(){var d=D;if(!d)return;D=null;clearInterval(d.t);clearInterval(d.jt);clearTimeout(d.to);clearTimeout(d.ft);
+ try{if(d.client){if(d.connected)d.client.publish(d.topic,JSON.stringify({type:"left",who:d.role}));d.client.end()}}catch(e){}}
+function fail(msg){closeDuel();app.innerHTML=back()+'<div class="card c" style="margin-top:20px"><div class="big" style="font-size:44px">😕</div><h2>Oups</h2><p>'+msg+'</p></div><button class="btn" id="rt">Réessayer</button><button class="link" style="display:block;margin:16px auto" id="hm4">Retour à l’accueil</button>';
+ $("bk").onclick=remoteMenu;$("rt").onclick=remoteMenu;$("hm4").onclick=home}
+
+// ---- Connexion MQTT ----
+function withMqtt(ok,bad){if(window.mqtt)return ok();var s=document.createElement("script");s.src=LIB;s.onload=function(){window.mqtt?ok():bad()};s.onerror=bad;document.head.appendChild(s)}
+function connect(then){var d=D;
+ d.ft=setTimeout(function(){if(D===d&&!d.connected)fail("La connexion est trop lente. Vérifie ton internet et réessaie.")},12000);
+ withMqtt(function(){if(D!==d)return;var c;
+  try{c=mqtt.connect(BROKER,{clientId:"foden-"+Math.random().toString(16).slice(2,10),clean:true,reconnectPeriod:2000,connectTimeout:8000,will:{topic:d.topic,payload:JSON.stringify({type:"left",who:d.role}),qos:0,retain:false}})}
+  catch(e){return fail("Impossible de se connecter. Réessaie dans un instant.")}
+  d.client=c;
+  c.on("connect",function(){if(D!==d)return;
+   c.subscribe(d.topic,{qos:0},function(err){if(D!==d)return;
+    if(err)return fail("Impossible d’ouvrir le salon du duel. Réessaie.");
+    if(d.connected){toast("✅ Reconnecté");return}
+    d.connected=true;clearTimeout(d.ft);then()})});
+  c.on("message",function(t,m){if(D!==d)return;var o;try{o=JSON.parse(m.toString())}catch(e){return}
+   if(o&&typeof o==="object"&&o.who&&o.who!==d.role)onMsg(o)});
+  c.on("reconnect",function(){if(D===d&&d.connected)toast("⚠️ Connexion perdue, on réessaie…")});
+  c.on("error",function(){})},
+ function(){if(D===d)fail("Le duel à distance ne peut pas se charger. Vérifie ton internet.")})}
+function pub(o){var d=D;if(!d||!d.client)return;o.who=d.role;try{d.client.publish(d.topic,JSON.stringify(o),{qos:0})}catch(e){}}
+
+// ---- Messages reçus ----
+function onMsg(o){var d=D;
+ if(o.type==="left"){if(!d.started){if(d.role==="host")d.gp=null;return}
+  if(d.done&&d.odone)return;d.oleft=true;toast("⚠️ Ton adversaire a perdu la connexion");if(d.done&&!d.odone)waitFinish();return}
+ d.oleft=false;
+ if(o.type==="join"&&d.role==="host"){var p=cl(o.pseudo)||"Joueur";if(d.gp&&p!==d.gp)return;
+  d.gp=p;d.op={pseudo:p,avatar:cl(o.avatar,4)||"🙂"};sendStart();if(!d.started)begin()}
+ else if(o.type==="start"&&d.role==="guest"){if(d.sid===o.sid)return;
+  if(!okQs(o.questions))return fail("Le défi reçu n’est pas valide. Demande un nouveau code.");
+  d.sid=o.sid;d.op={pseudo:cl(o.hostPseudo)||"Adversaire",avatar:cl(o.hostAvatar,4)||"🙂"};d.qs=o.questions;begin()}
+ else if(o.type==="rematch"&&d.role==="host"&&d.done&&d.odone)rematch();
+ else if(o.type==="score"&&d.qs){d.osc=num(o.score,d.qs.length);upd()}
+ else if(o.type==="done"&&d.qs){d.odone=true;d.osc=num(o.finalScore,d.qs.length);if(d.done)result();else upd()}}
+function sendStart(){var d=D;pub({type:"start",sid:d.sid,hostPseudo:d.me.pseudo,hostAvatar:d.me.avatar,theme:d.theme,questions:d.qs})}
+
+// ---- Écrans de départ ----
+var _ds4=duelSetup;
+duelSetup=function(){closeDuel();app.innerHTML=back()+'<h2>Défier un ami</h2><div class="card"><p>Comment veux-tu jouer ?</p></div><button class="btn" id="dl">📱 Même téléphone</button><button class="btn mt" id="dr">🌍 À distance avec un code</button>';
+ $("bk").onclick=home;$("dl").onclick=_ds4;$("dr").onclick=remoteMenu};
+function remoteMenu(){closeDuel();app.innerHTML=back()+'<h2>🌍 Duel à distance</h2><div class="card"><p>Joue contre un ami sur un autre téléphone. Pas de compte, juste un code.</p></div><button class="btn" id="cr">➕ Créer un défi</button><button class="btn mt" id="jn">🔑 Rejoindre avec un code</button>';
+ $("bk").onclick=duelSetup;$("cr").onclick=createScreen;$("jn").onclick=joinScreen}
+
+function createScreen(){var th="mix",n=5,pv=S.pseudo||"";
+ function draw(){
+  app.innerHTML=back()+'<h2>Créer un défi 🌍</h2><div class="card"><label>Ton pseudo<input id="p1" class="in" maxlength="12" autocomplete="off" value="'+esc(pv)+'"></label><b>Ton avatar : '+esc(ava())+'</b></div>'+
+  '<div class="card"><b>Thème</b><div class="chips">'+["mix"].concat(Object.keys(TH)).map(function(t){return '<button class="chip" style="--c:'+(TH[t]||"#FFE680")+'" aria-pressed="'+(t===th)+'" data-t="'+t+'">'+(t==="mix"?"🎲 Mélange":t)+'</button>'}).join("")+'</div></div>'+
+  '<div class="card"><b>Nombre de questions</b><div class="chips">'+[5,10].map(function(k){return '<button class="chip" style="--c:#FFE680" aria-pressed="'+(k===n)+'" data-n="'+k+'">'+k+'</button>'}).join("")+'</div></div><button class="btn" id="gen">GÉNÉRER MON CODE</button>';
+  $("bk").onclick=remoteMenu;$("p1").oninput=function(){pv=this.value};
+  app.querySelectorAll("[data-t]").forEach(function(b){b.onclick=function(){th=b.dataset.t;draw()}});
+  app.querySelectorAll("[data-n]").forEach(function(b){b.onclick=function(){n=+b.dataset.n;draw()}});
+  $("gen").onclick=function(){var code=mkCode();closeDuel();
+   D={role:"host",code:code,topic:"foden-quiz-duel/"+code,me:{pseudo:cl(pv.trim()||S.pseudo||"Joueur"),avatar:ava()},op:{pseudo:"Adversaire",avatar:"🙂"},theme:th,n:n,qs:pickQs(th,n),sid:Date.now()};
+   waitScreen();connect(function(){var s=$("st");if(s)s.innerHTML="<b>En attente de ton adversaire...</b>"})}};
+ draw()}
+function waitScreen(){var d=D,cancel=function(){closeDuel();duelSetup()};
+ app.innerHTML=back()+'<h2>Ton défi est prêt 🌍</h2><div class="card c"><p>Donne ce code à ton ami :</p><div class="big" style="font-size:64px;letter-spacing:6px">'+d.code+'</div><button class="btn" id="cp">📋 Copier le code</button><button class="btn mt" id="wa">💬 Envoyer sur WhatsApp</button></div><div class="card c"><div class="big" style="font-size:36px">⏳</div><p id="st"><b>Connexion…</b></p></div><button class="link" style="display:block;margin:10px auto" id="cx">Annuler</button>';
+ $("bk").onclick=cancel;$("cx").onclick=cancel;$("cp").onclick=function(){copy(d.code)};
+ $("wa").onclick=function(){var t="🎮 Je te défie sur Foden-Quiz ! Ouvre le jeu, va dans « Défier un ami », puis « À distance avec un code », « Rejoindre », et entre ce code : "+d.code+"\n"+location.href.split("#")[0];
+  window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")}}
+function joinScreen(){var pv=S.pseudo||"";
+ app.innerHTML=back()+'<h2>Rejoindre un duel 🔑</h2><div class="card"><label>Ton pseudo<input id="p2" class="in" maxlength="12" autocomplete="off" value="'+esc(pv)+'"></label><label>Code du défi<input id="cj" class="in" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="FOD7K2" style="text-align:center;font-size:28px;letter-spacing:4px"></label><p id="jm" class="c"></p></div><button class="btn" id="jo">REJOINDRE LE DUEL</button>';
+ $("bk").onclick=remoteMenu;$("cj").oninput=function(){this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,"")};
+ $("jo").onclick=function(){var code=$("cj").value;if(code.length!==6){$("jm").textContent="Le code a 6 caractères, par exemple FOD7K2.";return}
+  var ps=cl($("p2").value.trim()||S.pseudo||"Joueur");closeDuel();
+  D={role:"guest",code:code,topic:"foden-quiz-duel/"+code,me:{pseudo:ps,avatar:ava()},op:{pseudo:"Adversaire",avatar:"🙂"}};var d=D;
+  app.innerHTML=back()+'<div class="card c" style="margin-top:30px"><div class="big" style="font-size:44px">🔎</div><h2>Code '+code+'</h2><p id="st"><b>Connexion…</b></p></div><button class="link" style="display:block;margin:10px auto" id="cx">Annuler</button>';
+  $("bk").onclick=$("cx").onclick=function(){closeDuel();joinScreen()};
+  connect(function(){var s=$("st");if(s)s.innerHTML="<b>Recherche de ton adversaire...</b>";
+   var send=function(){pub({type:"join",pseudo:d.me.pseudo,avatar:d.me.avatar})};send();d.jt=setInterval(send,2000);
+   d.to=setTimeout(function(){if(D!==d||d.started)return;closeDuel();
+    app.innerHTML=back()+'<div class="card c" style="margin-top:20px"><div class="big" style="font-size:44px">😕</div><h2>Code invalide ou adversaire introuvable</h2><p>Vérifie le code et demande à ton ami de garder son écran ouvert.</p></div><button class="btn" id="rj">Réessayer</button><button class="link" style="display:block;margin:16px auto" id="hm5">Retour à l’accueil</button>';
+    $("bk").onclick=remoteMenu;$("rj").onclick=joinScreen;$("hm5").onclick=home},10000)})}}
+
+// ---- Le duel ----
+function begin(){var d=D;d.started=true;d.i=0;d.sc=0;d.osc=0;d.done=false;d.odone=false;clearTimeout(d.to);clearInterval(d.jt);run=null;count(3)}
+function count(k){var d=D;if(!d)return;
+ app.innerHTML='<div class="card c" style="margin-top:40px"><h2>Duel contre '+esc(d.op.avatar+" "+d.op.pseudo)+'</h2><p>Prêt ? Ça commence dans…</p><div class="big" style="font-size:96px">'+k+'</div></div>';
+ vib(30);setTimeout(function(){if(D!==d)return;if(k>1)count(k-1);else showQ()},1000)}
+function hdr(){var d=D;return '<div class="top" style="gap:8px;margin-bottom:12px"><span class="pill" id="sme" style="flex:1;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">'+esc(L(d.me,d.sc))+'</span><span class="pill" id="sop" style="flex:1;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">'+esc(L(d.op,d.osc))+'</span></div>'}
+function upd(){var d=D;if(!d||!d.me)return;var a=$("sme"),b=$("sop");if(a)a.textContent=L(d.me,d.sc);if(b)b.textContent=L(d.op,d.osc)}
+function showQ(){var d=D,q=d.qs[d.i],opts=shuffle(q[2].map(function(o,k){return{o:o,r:k===q[3]}})),left=15,lock=false;
+ app.innerHTML=hdr()+'<div class="qtop"><button class="x" id="dq" aria-label="Quitter">✕</button><div class="bar"><i style="width:'+(d.i/d.qs.length*100)+'%"></i></div><span class="pill" id="tm">15</span></div>'+
+ '<div class="card"><span class="tag" style="background:'+(TH[q[0]]||"#FFE680")+'">'+esc(q[0])+'</span><div class="q">'+esc(q[1])+'</div></div>'+
+ opts.map(function(x,k){return '<button class="opt" data-k="'+k+'">'+esc(x.o)+'</button>'}).join("")+'<div id="fb"></div>';
+ $("dq").onclick=function(){closeDuel();home()};
+ var bs=app.querySelectorAll(".opt"),tm=$("tm");
+ function pick(b,r,late){if(lock)return;lock=true;clearInterval(d.t);
+  bs.forEach(function(e,k){if(opts[k].r)e.classList.add("ok")});if(b&&!r)b.classList.add("ko");
+  if(r){d.sc++;pub({type:"score",score:d.sc});upd()}
+  var last=d.i===d.qs.length-1;
+  $("fb").innerHTML='<div class="sheet'+(r?'':' ko')+'" role="status"><div><h2>'+(r?'Bonne réponse !':late?'Temps écoulé':'Petit faux pas')+'</h2><button class="link" id="ex">Voir l’explication</button><p class="exp" id="et" hidden>'+esc(q[4])+'</p><button class="btn" id="nx">'+(last?'Terminer':'Continuer')+'</button></div></div>';
+  $("ex").onclick=function(){$("et").hidden=false;this.hidden=true};
+  $("nx").onclick=function(){d.i++;if(d.i<d.qs.length)showQ();else finish()}}
+ bs.forEach(function(b,k){b.onclick=function(){pick(b,opts[+b.dataset.k].r,false)}});
+ d.t=setInterval(function(){if(D!==d)return clearInterval(d.t);left--;tm.textContent=left;if(left<=5)tm.style.background="var(--ko)";if(left<=0)pick(null,false,true)},1000)}
+function finish(){var d=D;d.done=true;pub({type:"done",finalScore:d.sc});if(d.odone)result();else waitFinish()}
+function waitFinish(){var d=D;if(!d)return;
+ app.innerHTML=hdr()+'<div class="card c" style="margin-top:30px"><div class="big" style="font-size:44px">⏳</div><h2>'+(d.oleft?'Ton adversaire s’est déconnecté.':'En attente que ton adversaire finisse...')+'</h2><p>Ton score : <b>'+d.sc+'/'+d.qs.length+'</b></p></div><button class="btn" id="hm6">Retour accueil</button>';
+ $("hm6").onclick=function(){closeDuel();home()}}
+function result(){var d=D,m=d.sc,o=d.osc,w=m>o?d.me:o>m?d.op:null,n=d.qs.length;
+ app.innerHTML='<div class="card c" style="margin-top:30px">'+(w?'<div class="trophy">🏆</div><div class="champ">CHAMPION D’ABIDJAN !</div><h2>'+esc(w.avatar+" "+w.pseudo)+'</h2>':'<h2>🤝 ÉGALITÉ !</h2>')+'<div class="big">'+m+' – '+o+'</div>'+(w===d.op?'<div class="rev">REVANCHE ?</div>':'')+'</div>'+
+ '<div class="card"><div class="row"><b style="flex:1">'+esc(d.me.avatar+" "+d.me.pseudo)+' (toi)</b><b>'+m+'/'+n+'</b></div><div class="row"><b style="flex:1">'+esc(d.op.avatar+" "+d.op.pseudo)+'</b><b>'+o+'/'+n+'</b></div></div>'+
+ '<button class="btn" id="rv">Revanche</button><button class="link" style="display:block;margin:16px auto" id="hm7">Retour accueil</button>';
+ $("hm7").onclick=function(){closeDuel();home()};
+ $("rv").onclick=function(){if(d.role==="host")rematch();else{pub({type:"rematch"});this.disabled=true;this.textContent="En attente de ton adversaire…"}};
+ if(w)conf()}
+function rematch(){var d=D;d.qs=pickQs(d.theme,d.n);d.sid=Date.now();sendStart();begin()}
+
+// ---- Branchements : bouton « Défier un ami » et retour accueil ----
+var _h5=home;home=function(){closeDuel();_h5()};
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#du");if(b){e.stopPropagation();duelSetup()}},true);
+})();
