@@ -613,5 +613,62 @@ document.getElementById("sq-partage-kdo").onclick=function(){
 };
 })();
 </script>
+<!-- SYLLA-QUIZ : retour Kdo + fond animé + petit bouton WhatsApp -->
+<style>
+#sq-partage{padding:8px 13px!important;font-size:13px!important;border-width:2px!important;bottom:70px!important;right:10px!important}
+#sq-retour-kdo{position:sticky;top:0;z-index:2;background:#fff;border:3px solid #000;border-radius:999px;padding:10px 18px;font-size:16px;font-weight:bold;cursor:pointer}
+body{background:linear-gradient(180deg,#19c2c2,#0e7c9c,#19c2c2)!important;background-size:100% 300%!important;animation:sq-fond 9s ease-in-out infinite alternate}
+@keyframes sq-fond{from{background-position:50% 0}to{background-position:50% 100%}}
+.sq-flotte{position:fixed;z-index:1;pointer-events:none;animation:sq-flotte linear infinite;opacity:.85}
+@keyframes sq-flotte{from{transform:translateY(110vh) rotate(-8deg)}to{transform:translateY(-15vh) rotate(8deg)}}
+</style>
+
+<script>
+(function(){
+/* 1. Enlever les 2 boutons */
+function enlever(){
+  document.querySelectorAll("button,a,div").forEach(function(el){
+    var t=(el.textContent||"").trim();
+    if(t.length<45 && (t.indexOf("Fond par défaut")>-1 || t.indexOf("Coupé-Décalé")>-1)){
+      el.style.display="none";
+    }
+  });
+}
+enlever();
+new MutationObserver(enlever).observe(document.body,{childList:true,subtree:true});
+
+/* 2. Bouton Retour dans Mes Kdo */
+var ecran=document.getElementById("sq-kdo");
+if(ecran && !document.getElementById("sq-retour-kdo")){
+  var retour=document.createElement("button");
+  retour.id="sq-retour-kdo";
+  retour.textContent="⬅️ Retour";
+  retour.onclick=function(){
+    ecran.style.display="none";
+    document.querySelectorAll("#sq-nav button").forEach(function(b){b.classList.remove("sq-actif");});
+    var accueil=document.getElementById("sq-accueil");
+    if(accueil) accueil.classList.add("sq-actif");
+  };
+  ecran.insertBefore(retour,ecran.firstChild);
+}
+
+/* 3. Petit bouton WhatsApp */
+var partage=document.getElementById("sq-partage");
+if(partage) partage.textContent="💬 Partager";
+
+/* 4. Poissons et bulles qui bougent tout seuls */
+var decors=["🐠","🫧","🐟","⭐","🫧","🐠"];
+decors.forEach(function(emoji,i){
+  var s=document.createElement("span");
+  s.className="sq-flotte";
+  s.textContent=emoji;
+  s.style.left=(5+i*16)+"%";
+  s.style.fontSize=(20+((i*7)%18))+"px";
+  s.style.animationDuration=(11+i*2.5)+"s";
+  s.style.animationDelay=(-i*2.2)+"s";
+  document.body.appendChild(s);
+});
+})();
+</script>
 </body>
 </html>
