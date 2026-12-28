@@ -655,3 +655,25 @@ home=function(){
 };
 home();
 })();
+// Installation Android (PWA)
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js");
+  });
+}
+
+let installPrompt = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  installPrompt = e;
+  const btn = document.createElement("button");
+  btn.textContent = "📲 Installer l'application";
+  btn.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:90px;z-index:99999;padding:14px 20px;border-radius:999px;border:3px solid #111;background:#ffd21f;font-weight:800;font-size:16px";
+  btn.onclick = async () => {
+    btn.remove();
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+  };
+  document.body.appendChild(btn);
+});
