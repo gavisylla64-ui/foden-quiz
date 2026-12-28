@@ -466,3 +466,192 @@ function rematch(){var d=D;d.qs=pickQs(d.theme,d.n);d.sid=Date.now();sendStart()
 var _h5=home;home=function(){closeDuel();_h5()};
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#du");if(b){e.stopPropagation();duelSetup()}},true);
 })();
+/* ===== Foden-Quiz : 150 questions Afrique/Monde + 40 Kdo + Tournoi + Musique ===== */
+(function(){
+function $(i){return document.getElementById(i)}
+TH["Afrique"]="#FFE680";TH["Monde"]="#A8E6E0";
+
+// ---------- 150 QUESTIONS (75 Afrique + 75 Monde) ----------
+var AF=[["Côte d’Ivoire","Yamoussoukro"],["Sénégal","Dakar"],["Mali","Bamako"],["Burkina Faso","Ouagadougou"],["Niger","Niamey"],["Guinée","Conakry"],["Liberia","Monrovia"],["Sierra Leone","Freetown"],["Ghana","Accra"],["Togo","Lomé"],["Bénin","Porto-Novo"],["Nigeria","Abuja"],["Cameroun","Yaoundé"],["Gabon","Libreville"],["Congo","Brazzaville"],["RD Congo","Kinshasa"],["Angola","Luanda"],["Zambie","Lusaka"],["Zimbabwe","Harare"],["Mozambique","Maputo"],["Madagascar","Antananarivo"],["Tanzanie","Dodoma"],["Kenya","Nairobi"],["Ouganda","Kampala"],["Rwanda","Kigali"],["Éthiopie","Addis-Abeba"],["Somalie","Mogadiscio"],["Soudan","Khartoum"],["Égypte","Le Caire"],["Libye","Tripoli"],["Tunisie","Tunis"],["Algérie","Alger"],["Maroc","Rabat"],["Mauritanie","Nouakchott"],["Tchad","N’Djaména"],["Centrafrique","Bangui"],["Soudan du Sud","Djouba"],["Érythrée","Asmara"],["Djibouti","Djibouti"],["Botswana","Gaborone"],["Namibie","Windhoek"],["Afrique du Sud","Pretoria"],["Lesotho","Maseru"],["Eswatini","Mbabane"],["Malawi","Lilongwe"],["Burundi","Gitega"],["Guinée-Bissau","Bissau"],["Gambie","Banjul"],["Cap-Vert","Praia"],["Maurice","Port-Louis"]];
+var MO=[["France","Paris"],["Espagne","Madrid"],["Portugal","Lisbonne"],["Italie","Rome"],["Allemagne","Berlin"],["Royaume-Uni","Londres"],["Irlande","Dublin"],["Belgique","Bruxelles"],["Pays-Bas","Amsterdam"],["Suisse","Berne"],["Autriche","Vienne"],["Pologne","Varsovie"],["Grèce","Athènes"],["Turquie","Ankara"],["Russie","Moscou"],["Ukraine","Kiev"],["Suède","Stockholm"],["Norvège","Oslo"],["Finlande","Helsinki"],["Danemark","Copenhague"],["Islande","Reykjavik"],["Chine","Pékin"],["Japon","Tokyo"],["Corée du Sud","Séoul"],["Inde","New Delhi"],["Pakistan","Islamabad"],["Thaïlande","Bangkok"],["Vietnam","Hanoï"],["Indonésie","Jakarta"],["Philippines","Manille"],["Malaisie","Kuala Lumpur"],["Singapour","Singapour"],["Iran","Téhéran"],["Irak","Bagdad"],["Arabie saoudite","Riyad"],["Israël","Jérusalem"],["Liban","Beyrouth"],["Jordanie","Amman"],["Canada","Ottawa"],["États-Unis","Washington"],["Mexique","Mexico"],["Brésil","Brasilia"],["Argentine","Buenos Aires"],["Chili","Santiago"],["Pérou","Lima"],["Colombie","Bogota"],["Venezuela","Caracas"],["Cuba","La Havane"],["Australie","Canberra"],["Nouvelle-Zélande","Wellington"]];
+function genQuestions(cat,list){
+ list.forEach(function(p,i){
+  var f=[list[(i+7)%50][1],list[(i+13)%50][1],list[(i+21)%50][1]];
+  var q1="Quelle est la capitale de ce pays : "+p[0]+" ?";
+  if(!Q.some(function(q){return q[1]===q1}))Q.push([cat,q1,[p[1]].concat(f),0,p[1]+" est la capitale de : "+p[0]+"."]);
+ });
+ list.slice(0,25).forEach(function(p,i){
+  var f=[list[(i+9)%50][0],list[(i+17)%50][0],list[(i+27)%50][0]];
+  var q2=p[1]+" est la capitale de quel pays ?";
+  if(!Q.some(function(q){return q[1]===q2}))Q.push([cat,q2,[p[0]].concat(f),0,p[1]+" est la capitale de : "+p[0]+"."]);
+ });
+}
+genQuestions("Afrique",AF);
+genQuestions("Monde",MO);
+
+// ---------- 40 KDO ----------
+var KDO=["🍬 Bonbon","🍫 Chocolat","⚽ Ballon","🧢 Casquette","👟 Baskets","🎧 Écouteurs","🕶️ Lunettes","⌚ Montre","🎒 Sac à dos","📚 Livre","🧸 Peluche","🚲 Vélo","🛹 Skate","🎸 Guitare","🥁 Tambour","🎮 Manette","📱 Téléphone","👕 Maillot de Phil Foden","🏍️ Moto","📺 Télévision","👕 Maillot de la Côte d’Ivoire","🐆 Léopard","🚗 Voiture","🏠 Maison","✈️ Avion","👕 Maillot de Foden signé","💎 Diamant","👑 Couronne","🏆 Trophée","🎁 Coffre surprise","🍕 Pizza géante","🍔 Burger géant","🧃 Jus frais","🍦 Glace","🎂 Gâteau","🌴 Voyage à Assinie","🏖️ Journée à la plage","🎤 Micro","📸 Appareil photo","⭐ Étoile d’or"];
+if(!S.kdo)S.kdo={};
+var serie=0;
+function gagnerKdo(){
+ var manquants=KDO.filter(function(k){return !S.kdo[k]});
+ if(!manquants.length)return;
+ var k=manquants[Math.floor(Math.random()*manquants.length)];
+ S.kdo[k]=1;save();
+ var o=document.createElement("div");
+ o.style.cssText="position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px";
+ o.innerHTML='<div style="font-size:90px">🎁</div><div style="color:#FFD21F;font:900 28px system-ui">KDO GAGNÉ !</div><div style="color:#fff;font:800 24px system-ui;margin:10px 0">'+esc(k)+'</div><button class="btn" id="kdoOk">SUPER !</button>';
+ document.body.appendChild(o);
+ if(window.conf)conf();
+ $("kdoOk").onclick=function(){o.remove()};
+}
+new MutationObserver(function(){
+ var sh=document.querySelector(".sheet");
+ if(sh&&!sh._kdo){sh._kdo=1;
+  if(sh.classList.contains("ko"))serie=0;
+  else{serie++;if(serie>=6){serie=0;setTimeout(gagnerKdo,700)}}}
+}).observe(app,{childList:true,subtree:true});
+
+function ecranKdo(){
+ var n=Object.keys(S.kdo).length;
+ app.innerHTML=back()+'<h2>🎁 Collection Kdo</h2><div class="card c"><b>Collection : '+n+' / 40 Kdo</b><p>Fais 6 bonnes réponses d’affilée pour gagner un Kdo !</p></div>'+
+ '<div class="card">'+KDO.map(function(k){return '<div class="row"><b style="flex:1">'+(S.kdo[k]?esc(k):"❓ Kdo mystère")+'</b><span>'+(S.kdo[k]?"✅":"🔒")+'</span></div>'}).join("")+'</div>';
+ $("bk").onclick=home;
+}
+
+// ---------- MUSIQUE ----------
+var AC=window.AudioContext||window.webkitAudioContext,ac=null,mTimer=null,sonOn=S.son!==false;
+function note(f,d){
+ if(!sonOn)return;
+ if(!ac&&AC){try{ac=new AC()}catch(e){return}}
+ if(ac.state==="suspended")ac.resume();
+ var o=ac.createOscillator(),g=ac.createGain();
+ o.type="sine";o.frequency.value=f;g.gain.value=.05;
+ o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+(d||.28));
+}
+function musique(on){
+ clearInterval(mTimer);mTimer=null;
+ if(!on)return;
+ var notes=[523,587,659,784,659,587,523,440,523,659,784,880,784,659,587,523],i=0;
+ mTimer=setInterval(function(){note(notes[i++%notes.length])},340);
+}
+var btnSon=document.createElement("button");
+btnSon.textContent=sonOn?"🔊":"🔇";
+btnSon.style.cssText="position:fixed;right:12px;bottom:12px;z-index:110;width:52px;height:52px;border-radius:50%;border:3px solid #1A1A1A;background:#FFD21F;font-size:24px";
+document.body.appendChild(btnSon);
+btnSon.onclick=function(e){e.stopPropagation();sonOn=!sonOn;S.son=sonOn;save();btnSon.textContent=sonOn?"🔊":"🔇";musique(sonOn)};
+document.addEventListener("click",function(){if(sonOn&&!mTimer)musique(true)},{once:true});
+
+// ---------- TOURNOI À DISTANCE ----------
+var T=null,BROKER="wss://broker.hivemq.com:8884/mqtt",LIB="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js";
+function codeTournoi(){var c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",s="TRN";for(var i=0;i<3;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
+function pubT(o){if(T&&T.client){o.who=T.id;try{T.client.publish(T.topic,JSON.stringify(o))}catch(e){}}}
+function fermerT(){if(T){clearInterval(T.timer);try{T.client&&T.client.end()}catch(e){}T=null}}
+function connecterT(cb){
+ function go(){
+  T.client=mqtt.connect(BROKER,{clientId:"foden-t-"+Math.random().toString(16).slice(2,10),clean:true,reconnectPeriod:2000});
+  T.client.on("connect",function(){T.client.subscribe(T.topic,function(){cb()})});
+  T.client.on("message",function(t,m){var o;try{o=JSON.parse(m.toString())}catch(e){return}if(o&&o.who!==T.id)msgT(o)});
+ }
+ if(window.mqtt)go();
+ else{var s=document.createElement("script");s.src=LIB;s.onload=go;s.onerror=function(){toast("Connexion impossible, vérifie ton internet")};document.head.appendChild(s)}
+}
+function listeJoueurs(){
+ var el=$("tlist");if(!el||!T)return;
+ var js=Object.values(T.joueurs);
+ el.innerHTML="<b>"+js.length+" joueur(s) dans le tournoi</b>"+js.map(function(j){return '<div class="row"><b style="flex:1">'+esc(j.pseudo)+'</b><b>'+j.score+' pts</b></div>'}).join("");
+ var b=$("tstart");if(b)b.disabled=js.length<2;
+}
+function msgT(o){
+ if(!T)return;
+ if(o.type==="join"){
+  T.joueurs[o.who]={pseudo:String(o.pseudo||"Joueur").slice(0,12),score:0,done:false};
+  if(T.role==="host")pubT({type:"lobby",joueurs:T.joueurs});
+  listeJoueurs();
+ }
+ if(o.type==="lobby"&&T.role==="guest"){T.joueurs=o.joueurs;T.joueurs[T.id]={pseudo:T.pseudo,score:0,done:false};listeJoueurs()}
+ if(o.type==="start"&&T.role==="guest"){T.qs=o.questions;T.i=0;T.score=0;jouerT()}
+ if(o.type==="score"&&T.joueurs[o.who]){T.joueurs[o.who].score=+o.score||0;listeJoueurs()}
+ if(o.type==="done"&&T.joueurs[o.who]){T.joueurs[o.who].done=true;T.joueurs[o.who].score=+o.score||0;verifierFinT()}
+}
+function ecranTournoi(){
+ fermerT();
+ app.innerHTML=back()+'<h2>🏆 Tournoi à distance</h2><div class="card"><p>Crée un tournoi, partage le code, tout le monde joue les mêmes 10 questions. Le meilleur score gagne !</p></div><button class="btn" id="tcr">➕ Créer un tournoi</button><button class="btn mt" id="tjn">🔑 Rejoindre un tournoi</button>';
+ $("bk").onclick=home;
+ $("tcr").onclick=function(){
+  var code=codeTournoi();
+  T={role:"host",code:code,topic:"foden-quiz-tournoi/"+code,id:"h"+Math.random().toString(16).slice(2,8),pseudo:S.pseudo||"Organisateur",joueurs:{},i:0,score:0};
+  T.joueurs[T.id]={pseudo:T.pseudo,score:0,done:false};
+  app.innerHTML=back()+'<h2>🏆 Ton tournoi</h2><div class="card c"><p>Partage ce code :</p><div class="big" style="font-size:56px;letter-spacing:5px">'+code+'</div><button class="btn" id="twa">💬 Partager sur WhatsApp</button></div><div class="card" id="tlist">Connexion…</div><button class="btn" id="tstart" disabled>LANCER LE TOURNOI</button>';
+  $("bk").onclick=function(){fermerT();home()};
+  $("twa").onclick=function(){window.open("https://wa.me/?text="+encodeURIComponent("🏆 Rejoins mon tournoi Foden-Quiz ! Entre ce code dans le jeu : "+code+"\n"+location.href.split("#")[0]),"_blank")};
+  connecterT(function(){listeJoueurs()});
+  $("tstart").onclick=function(){
+   T.qs=shuffle(Q.slice()).slice(0,10);T.i=0;T.score=0;
+   pubT({type:"start",questions:T.qs});jouerT();
+  };
+ };
+ $("tjn").onclick=function(){
+  app.innerHTML=back()+'<h2>🔑 Rejoindre un tournoi</h2><div class="card"><label>Ton pseudo<input id="tp" class="in" maxlength="12" value="'+esc(S.pseudo||"")+'"></label><label>Code du tournoi<input id="tc" class="in" maxlength="6" placeholder="TRN8K2" style="text-align:center;font-size:28px;letter-spacing:4px"></label></div><button class="btn" id="tgo">REJOINDRE</button>';
+  $("bk").onclick=ecranTournoi;
+  $("tc").oninput=function(){this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,"")};
+  $("tgo").onclick=function(){
+   var code=$("tc").value;if(code.length!==6){toast("Le code a 6 caractères");return}
+   T={role:"guest",code:code,topic:"foden-quiz-tournoi/"+code,id:"g"+Math.random().toString(16).slice(2,8),pseudo:($("tp").value.trim()||"Joueur").slice(0,12),joueurs:{},i:0,score:0};
+   T.joueurs[T.id]={pseudo:T.pseudo,score:0,done:false};
+   app.innerHTML=back()+'<h2>🏆 Tournoi '+code+'</h2><div class="card" id="tlist">Connexion…</div><div class="card c"><b>⏳ En attente du lancement par l’organisateur…</b></div>';
+   $("bk").onclick=function(){fermerT();home()};
+   connecterT(function(){pubT({type:"join",pseudo:T.pseudo});listeJoueurs();setInterval(function(){if(T&&T.role==="guest"&&!T.qs)pubT({type:"join",pseudo:T.pseudo})},3000)});
+  };
+ };
+}
+function jouerT(){
+ var q=T.qs[T.i],opts=shuffle(q[2].map(function(o,k){return{o:o,r:k===q[3]}})),left=15,lock=false;
+ app.innerHTML='<div class="qtop"><div class="bar"><i style="width:'+(T.i/T.qs.length*100)+'%"></i></div><span class="pill" id="ttm">15</span></div>'+
+ '<div class="card"><span class="tag" style="background:'+(TH[q[0]]||"#FFE680")+'">'+esc(q[0])+'</span><div class="q">'+esc(q[1])+'</div></div>'+
+ opts.map(function(x,k){return '<button class="opt" data-k="'+k+'">'+esc(x.o)+'</button>'}).join("")+'<div id="tfb"></div>';
+ function pick(b,r){
+  if(lock)return;lock=true;clearInterval(T.timer);
+  app.querySelectorAll(".opt").forEach(function(e,k){if(opts[k].r)e.classList.add("ok")});
+  if(b&&!r)b.classList.add("ko");
+  if(r){T.score+=10;note(880,.15);setTimeout(function(){note(1320,.2)},120)}
+  else note(220,.3);
+  T.joueurs[T.id].score=T.score;
+  pubT({type:"score",score:T.score});
+  $("tfb").innerHTML='<div class="sheet'+(r?'':' ko')+'"><div><h2>'+(r?'Bonne réponse !':'Petit faux pas')+'</h2><p>'+esc(q[4])+'</p><button class="btn" id="tnx">'+(T.i===T.qs.length-1?'Terminer':'Continuer')+'</button></div></div>';
+  $("tnx").onclick=function(){T.i++;if(T.i<T.qs.length)jouerT();else finT()};
+ }
+ app.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){pick(b,opts[+b.dataset.k].r)}});
+ T.timer=setInterval(function(){left--;var e=$("ttm");if(e)e.textContent=left;if(left<=0)pick(null,false)},1000);
+}
+function finT(){
+ T.joueurs[T.id].done=true;
+ pubT({type:"done",score:T.score});
+ app.innerHTML='<div class="card c" style="margin-top:30px"><div class="big" style="font-size:44px">⏳</div><h2>Tournoi terminé pour toi !</h2><p>Ton score : <b>'+T.score+' pts</b></p><p>En attente des autres joueurs…</p></div><div class="card" id="tlist"></div>';
+ listeJoueurs();verifierFinT();
+}
+function verifierFinT(){
+ if(!T||!T.qs)return;
+ var js=Object.values(T.joueurs);
+ if(!js.length||!js.every(function(j){return j.done}))return;
+ js.sort(function(a,b){return b.score-a.score});
+ app.innerHTML='<div class="card c" style="margin-top:30px"><div class="trophy">🏆</div><div class="champ">CHAMPION DU TOURNOI</div><h2>'+esc(js[0].pseudo)+'</h2><div class="big">'+js[0].score+' pts</div></div>'+
+ '<div class="card">'+js.map(function(j,i){return '<div class="row"><b style="flex:1">'+(i+1)+'. '+esc(j.pseudo)+'</b><b>'+j.score+' pts</b></div>'}).join("")+'</div>'+
+ '<button class="btn" id="thome">Retour à l’accueil</button>';
+ if(window.conf)conf();
+ $("thome").onclick=function(){fermerT();home()};
+}
+
+// ---------- BOUTONS SUR L'ACCUEIL ----------
+var _homeMaj=home;
+home=function(){
+ _homeMaj();
+ if(!$("go"))return;
+ var n=Object.keys(S.kdo).length;
+ var ref=$("du")||$("go");
+ ref.insertAdjacentHTML("afterend",'<button class="btn mt" id="btnTournoi">🏆 TOURNOI</button><button class="btn mt" id="btnKdo">🎁 Mes Kdo : '+n+' / 40</button>');
+ $("btnTournoi").onclick=ecranTournoi;
+ $("btnKdo").onclick=ecranKdo;
+};
+home();
+})();
