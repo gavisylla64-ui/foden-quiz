@@ -670,5 +670,66 @@ decors.forEach(function(emoji,i){
 });
 })();
 </script>
+<!-- SYLLA-QUIZ : nouvel accueil avatar + pseudo + jouer -->
+<style>
+#sq-bienvenue{position:fixed;inset:0;z-index:10001;background:linear-gradient(180deg,#19c2c2,#0e7c9c);overflow:auto;padding:26px 16px 40px;font-family:Arial,sans-serif;text-align:center}
+#sq-bienvenue h1{font-size:42px;margin:6px 0 2px;color:#ffd93d;text-shadow:3px 3px 0 #000}
+#sq-bienvenue p{font-weight:bold;font-size:18px;color:#fff}
+#sq-avatars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:420px;margin:16px auto}
+.sq-avatar{background:#fff;border:3px solid #000;border-radius:20px;font-size:44px;padding:12px 0;cursor:pointer}
+.sq-avatar.sq-choisi{background:#ffd93d;transform:scale(1.08)}
+#sq-pseudo-accueil{width:100%;max-width:420px;box-sizing:border-box;padding:16px;border:3px solid #000;border-radius:16px;font-size:19px;text-align:center;font-weight:bold}
+#sq-jouer{display:block;width:100%;max-width:420px;margin:20px auto 0;padding:19px;border:4px solid #000;border-radius:999px;background:#ffd93d;font-size:26px;font-weight:bold;cursor:pointer;animation:sq-bouge 0.8s infinite alternate}
+</style>
+
+<div id="sq-bienvenue">
+  <h1>⭐ Sylla-Quiz</h1>
+  <p>Choisis ton avatar</p>
+  <div id="sq-avatars"></div>
+  <p>Ton pseudo</p>
+  <input id="sq-pseudo-accueil" type="text" placeholder="Ex : SyllaLeChampion" maxlength="20">
+  <button id="sq-jouer">▶️ JOUER</button>
+</div>
+
+<script>
+(function(){
+var AVATARS=["🦁","🐘","🦒","⚽","🏆","👑","🚀","🐠","🦄","🐉","🦓","🐆"];
+var choisi=localStorage.getItem("sq-avatar")||"🦁";
+var grille=document.getElementById("sq-avatars");
+grille.innerHTML=AVATARS.map(function(a){
+  return '<button class="sq-avatar'+(a===choisi?" sq-choisi":"")+'" data-avatar="'+a+'">'+a+'</button>';
+}).join("");
+grille.querySelectorAll(".sq-avatar").forEach(function(b){
+  b.onclick=function(){
+    choisi=b.dataset.avatar;
+    grille.querySelectorAll(".sq-avatar").forEach(function(x){x.classList.remove("sq-choisi");});
+    b.classList.add("sq-choisi");
+  };
+});
+try{
+  var p=JSON.parse(localStorage.getItem("sq-profil")||"{}");
+  if(p.pseudo) document.getElementById("sq-pseudo-accueil").value=p.pseudo;
+}catch(e){}
+document.getElementById("sq-jouer").onclick=function(){
+  var pseudo=document.getElementById("sq-pseudo-accueil").value.trim();
+  if(!pseudo){alert("Écris ton pseudo d'abord 😊");return;}
+  localStorage.setItem("sq-avatar",choisi);
+  var profil={};
+  try{profil=JSON.parse(localStorage.getItem("sq-profil")||"{}");}catch(e){}
+  profil.pseudo=pseudo;
+  profil.avatar=choisi;
+  localStorage.setItem("sq-profil",JSON.stringify(profil));
+  document.getElementById("sq-bienvenue").style.display="none";
+  alert("Bienvenue "+choisi+" "+pseudo+" 👋");
+};
+var accueil=document.getElementById("sq-accueil");
+if(accueil){
+  accueil.addEventListener("click",function(e){
+    e.preventDefault(); e.stopPropagation();
+    document.getElementById("sq-bienvenue").style.display="block";
+  },true);
+}
+})();
+</script>
 </body>
 </html>
