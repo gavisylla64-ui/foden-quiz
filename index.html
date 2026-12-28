@@ -470,5 +470,148 @@ function applyBg(){
 load();applyBg();home();
 </script>
 <script src="foden-animations.js"></script>
+<!-- SYLLA-QUIZ : nom + onglet Mes Kdo + partage -->
+<style>
+#sq-nav{position:fixed;left:0;right:0;bottom:0;z-index:9998;display:flex;background:#fff;border-top:3px solid #000;font-family:Arial,sans-serif}
+#sq-nav button{flex:1;padding:12px 4px;font-size:16px;font-weight:bold;background:#fff;border:0;cursor:pointer}
+#sq-nav button.sq-actif{background:#ffd93d}
+#sq-partage{position:fixed;right:14px;bottom:78px;z-index:9998;background:#25d366;color:#fff;border:3px solid #000;border-radius:999px;padding:13px 18px;font-size:16px;font-weight:bold;cursor:pointer;animation:sq-bouge 1s infinite alternate}
+@keyframes sq-bouge{from{transform:scale(1)}to{transform:scale(1.07)}}
+#sq-kdo{position:fixed;inset:0;z-index:9999;background:#19c2c2;overflow:auto;padding:18px 14px 100px;font-family:Arial,sans-serif;display:none}
+#sq-kdo h2{text-align:center;font-size:32px;margin:8px}
+#sq-compteur{text-align:center;font-weight:bold;font-size:19px}
+#sq-barre{height:18px;background:#fff;border:3px solid #000;border-radius:99px;overflow:hidden;margin:10px auto 18px;max-width:420px}
+#sq-barre div{height:100%;background:#ffd93d;width:0}
+#sq-grille{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:560px;margin:auto}
+.sq-carte{background:#fff;border:3px solid #000;border-radius:18px;padding:12px 4px;text-align:center;cursor:pointer}
+.sq-carte .sq-emoji{font-size:42px}
+.sq-carte.sq-gris{opacity:.45;filter:grayscale(1)}
+.sq-nom{font-weight:bold;font-size:14px}
+.sq-rare{font-size:12px}
+#sq-fermer,#sq-partage-kdo{display:block;margin:18px auto;padding:14px 24px;border:3px solid #000;border-radius:999px;font-size:17px;font-weight:bold;cursor:pointer}
+#sq-fermer{background:#ffd93d}
+#sq-partage-kdo{background:#25d366;color:#fff}
+body{padding-bottom:72px!important}
+</style>
+
+<div id="sq-kdo">
+  <h2>🎁 Mes Kdo</h2>
+  <div id="sq-compteur"></div>
+  <div id="sq-barre"><div></div></div>
+  <div id="sq-grille"></div>
+  <button id="sq-partage-kdo">💬 Partager sur WhatsApp</button>
+  <button id="sq-fermer">Fermer</button>
+</div>
+
+<button id="sq-partage">💬 Partager sur WhatsApp</button>
+
+<nav id="sq-nav">
+  <button id="sq-accueil" class="sq-actif">🏠 Accueil</button>
+  <button id="sq-onglet-kdo">🎁 Mes Kdo</button>
+  <button id="sq-profil">👤 Profil</button>
+</nav>
+
+<script>
+(function(){
+var LIEN="https://gavisylla64-ui.github.io/foden-quiz/";
+var CATALOGUE=[
+["⭐","50 étoiles","Commun"],["💰","100 pièces","Commun"],["⚽","Ballon","Commun"],["🐠","Poisson rare","Commun"],["🍫","Chocolat","Commun"],["🎧","Écouteurs","Commun"],
+["🥇","Médaille d'or","Rare"],["⌚","Montre","Rare"],["👟","Chaussures de foot","Rare"],["🦒","Girafe","Rare"],["🦁","Lion","Rare"],["🐘","Éléphant","Rare"],["💰","500 pièces","Rare"],["📱","Téléphone","Rare"],["👕","Maillot de Foden","Rare"],["🎮","Manette de jeu","Rare"],
+["🏆","Trophée","Très rare"],["🎄","Sapin de Noël","Très rare"],["🦓","Zèbre","Très rare"],["🦏","Rhinocéros","Très rare"],["🦩","Flamant rose","Très rare"],["🦚","Paon","Très rare"],["💰","1000 pièces","Très rare"],["⌚","Montre en or","Très rare"],["🏍️","Moto","Très rare"],["📺","Télévision","Très rare"],["👕","Maillot Côte d'Ivoire","Très rare"],["🐆","Léopard","Très rare"],
+["🏆","Trophée en or","Légendaire"],["🦄","Licorne","Légendaire"],["🐉","Dragon","Légendaire"],["👑","Couronne","Légendaire"],["💎","Diamant","Légendaire"],["💰","5000 pièces","Légendaire"],["🚗","Voiture","Légendaire"],["🏠","Maison","Légendaire"],["✈️","Avion","Légendaire"],["👕","Maillot signé","Légendaire"]
+];
+function renommer(){
+  document.title=document.title.replace(/Foden-Quiz/gi,"Sylla-Quiz");
+  var marche=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  var n; while(n=marche.nextNode()){
+    if(n.nodeValue.indexOf("Foden-Quiz")>-1) n.nodeValue=n.nodeValue.replace(/Foden-Quiz/gi,"Sylla-Quiz");
+  }
+}
+renommer();
+new MutationObserver(function(){renommer();}).observe(document.body,{childList:true,subtree:true});
+
+function texteSauvegarde(){
+  var t="";
+  for(var i=0;i<localStorage.length;i++){
+    var k=localStorage.key(i);
+    if(k!=="sq-dernier-partage") t+=" "+k+" "+localStorage.getItem(k);
+  }
+  return t.toLowerCase();
+}
+function mesKdo(){
+  var t=texteSauvegarde();
+  return CATALOGUE.map(function(k){
+    var nom=k[1].toLowerCase();
+    var gagne=t.indexOf(nom)>-1;
+    return {emoji:k[0],nom:k[1],rare:k[2],gagne:gagne};
+  });
+}
+function ouvrirKdo(){
+  var liste=mesKdo();
+  var nb=liste.filter(function(k){return k.gagne;}).length;
+  document.getElementById("sq-compteur").textContent=
+    nb===0 ? "Tu n'as pas encore de Kdo 😢 Fais un 6/6 pour en gagner un !" :
+    "Collection : "+nb+" / "+CATALOGUE.length+" Kdo";
+  document.querySelector("#sq-barre div").style.width=(nb/CATALOGUE.length*100)+"%";
+  document.getElementById("sq-grille").innerHTML=liste.map(function(k){
+    return '<div class="sq-carte '+(k.gagne?"":"sq-gris")+'" data-nom="'+k.nom+'" data-emoji="'+k.emoji+'" data-rare="'+k.rare+'" data-gagne="'+k.gagne+'">'
+      +'<div class="sq-emoji">'+(k.gagne?k.emoji:"?")+'</div>'
+      +'<div class="sq-nom">'+(k.gagne?k.nom:"Pas encore gagné")+'</div>'
+      +'<div class="sq-rare">'+k.rare+'</div></div>';
+  }).join("");
+  document.querySelectorAll(".sq-carte").forEach(function(c){
+    c.onclick=function(){
+      if(c.dataset.gagne==="true") alert(c.dataset.emoji+" "+c.dataset.nom+"\n"+c.dataset.rare);
+    };
+  });
+  document.getElementById("sq-kdo").style.display="block";
+  activer("sq-onglet-kdo");
+}
+function activer(id){
+  document.querySelectorAll("#sq-nav button").forEach(function(b){b.classList.remove("sq-actif");});
+  document.getElementById(id).classList.add("sq-actif");
+}
+function cliquerTexte(mots){
+  var els=document.querySelectorAll("button,a,div");
+  for(var i=0;i<els.length;i++){
+    var t=(els[i].textContent||"").trim().toLowerCase();
+    if(t.length<40 && mots.some(function(m){return t.indexOf(m)>-1;}) && !els[i].closest("#sq-nav")){
+      els[i].click(); return true;
+    }
+  }
+  return false;
+}
+function partager(message){
+  var aujourdhui=new Date().toDateString();
+  if(localStorage.getItem("sq-dernier-partage")!==aujourdhui){
+    localStorage.setItem("sq-dernier-partage",aujourdhui);
+    setTimeout(function(){alert("Merci ! +50 étoiles ⭐");},600);
+  }
+  if(navigator.share){ navigator.share({title:"Sylla-Quiz",text:message,url:LIEN}).catch(function(){}); }
+  else{ window.open("https://wa.me/?text="+encodeURIComponent(message),"_blank"); }
+}
+document.getElementById("sq-onglet-kdo").onclick=ouvrirKdo;
+document.getElementById("sq-fermer").onclick=function(){
+  document.getElementById("sq-kdo").style.display="none"; activer("sq-accueil");
+};
+document.getElementById("sq-accueil").onclick=function(){
+  document.getElementById("sq-kdo").style.display="none"; activer("sq-accueil");
+  if(!cliquerTexte(["accueil"])) window.scrollTo({top:0,behavior:"smooth"});
+};
+document.getElementById("sq-profil").onclick=function(){
+  document.getElementById("sq-kdo").style.display="none"; activer("sq-profil");
+  cliquerTexte(["profil"]);
+};
+document.getElementById("sq-partage").onclick=function(){
+  var m=document.body.innerText.match(/([0-9]+)\s*\/\s*(6|10)/);
+  var score=m?m[1]+"/"+m[2]:"6/6";
+  partager("🔥 J'ai fait "+score+" sur Sylla-Quiz ! Tu peux faire mieux que moi ? Joue ici : "+LIEN);
+};
+document.getElementById("sq-partage-kdo").onclick=function(){
+  var nb=mesKdo().filter(function(k){return k.gagne;}).length;
+  partager("🎁 J'ai déjà "+nb+" / "+CATALOGUE.length+" Kdo dans ma collection Sylla-Quiz ! Et toi ? "+LIEN);
+};
+})();
+</script>
 </body>
 </html>
