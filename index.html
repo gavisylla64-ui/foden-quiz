@@ -740,5 +740,45 @@ var ecran=document.getElementById("sq-profil-ecran");
 if(ecran) ecran.style.display="none";
 })();
 </script>
+<!-- SYLLA-QUIZ : questions aléatoires sans répétition -->
+<script>
+(function(){
+function melanger(tableau){
+  for(var i = tableau.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var temp = tableau[i];
+    tableau[i] = tableau[j];
+    tableau[j] = temp;
+  }
+  return tableau;
+}
+function melangerQuestions(){
+  var noms = ["questions","QUESTIONS","quizData","quizQuestions","listeQuestions","data","qcm"];
+  for(var n = 0; n < noms.length; n++){
+    try{
+      var tableau = eval(noms[n]);
+      if(Array.isArray(tableau) && tableau.length > 1){
+        // Enlever les questions en double
+        var vues = {};
+        for(var i = tableau.length - 1; i >= 0; i--){
+          var cle = JSON.stringify(tableau[i]);
+          if(vues[cle]) tableau.splice(i, 1);
+          else vues[cle] = true;
+        }
+        melanger(tableau);
+        return true;
+      }
+    }catch(e){}
+  }
+  return false;
+}
+// Mélanger dès l'ouverture
+melangerQuestions();
+// Re-mélanger à chaque fois qu'on appuie sur JOUER
+document.addEventListener("click", function(e){
+  if(e.target.id === "sq-jouer") melangerQuestions();
+}, true);
+})();
+</script>
 </body>
 </html>
