@@ -863,5 +863,91 @@ document.getElementById("sq-vip").onclick=function(){
 afficher();
 })();
 </script>
+<!-- VIP : ULTRA vs CONSPI -->
+<button id="vip-btn" style="position:fixed;bottom:18px;right:14px;z-index:10003;border:3px solid #000;border-radius:999px;background:#111;color:#ffd700;padding:13px 18px;font-weight:900">🔒 ULTRA vs CONSPI</button>
+
+<div id="vip-page" style="display:none;position:fixed;inset:0;z-index:10005;background:#111;color:#fff;overflow:auto;padding:18px;font-family:Arial">
+  <button id="vip-close" style="float:right;font-size:24px;border:0;background:none;color:#fff">✖</button>
+  <h1 style="text-align:center">👑 DUEL VIP</h1>
+  <h2 style="text-align:center">ULTRA ⚔️ vs CONSPIRATION 👌</h2>
+  <p style="text-align:center">Tu es de quel camp ?</p>
+  <button class="vip-camp" data-camp="ultra" style="width:100%;padding:18px;margin:8px 0;border:3px solid #ffd700;border-radius:18px;background:#222;color:#fff;font-size:20px;font-weight:900">⚔️ HIMRA : ULTRA</button>
+  <button class="vip-camp" data-camp="conspi" style="width:100%;padding:18px;margin:8px 0;border:3px solid #00e5ff;border-radius:18px;background:#222;color:#fff;font-size:20px;font-weight:900">👌 DIDI B : CONSPIRATION</button>
+
+  <div id="vip-songs"></div>
+
+  <div id="vip-write" style="display:none">
+    <h3 id="vip-title"></h3>
+    <p>Écris les paroles que tu connais, sans regarder sur internet :</p>
+    <textarea id="vip-lyrics" rows="9" placeholder="Écris les paroles ici..." style="width:100%;border-radius:16px;padding:14px;font-size:16px;box-sizing:border-box"></textarea>
+    <button id="vip-correct" style="width:100%;padding:16px;margin-top:12px;border:0;border-radius:16px;background:#ffd700;font-weight:900;font-size:17px">✅ Terminer et voir ma note</button>
+    <div id="vip-result" style="margin-top:16px"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+var chansons = {
+  ultra: ["Number One","Banger","Yorobo Drill Acte 3","Vêtements","Top Boy","Solo","Sans pression","Garçon","Bâton Non Non","Nouveau Boss"],
+  conspi: ["En Haut","Tala","Good Vibes","Holiday Season","Fatúmata","La Conspiration","History","Aicha","Y'a Dieu dedans","Big Boss"]
+};
+var camp="", titre="";
+function aLePass(){ return parseInt(localStorage.getItem("sq-pass")||"0") > 0; }
+function majBouton(){
+  document.getElementById("vip-btn").textContent = aLePass() ? "👑 ULTRA vs CONSPI" : "🔒 ULTRA vs CONSPI";
+}
+document.getElementById("vip-btn").onclick=function(){
+  if(!aLePass()){
+    alert("🔒 Section VIP verrouillée.\nAchète d'abord le Pass Duel VIP à 200 coins dans la boutique 💰");
+    document.getElementById("sq-money").style.display="block";
+    return;
+  }
+  document.getElementById("vip-page").style.display="block";
+};
+document.getElementById("vip-close").onclick=function(){
+  document.getElementById("vip-page").style.display="none";
+};
+document.querySelectorAll(".vip-camp").forEach(function(b){
+  b.onclick=function(){
+    camp=b.dataset.camp;
+    localStorage.setItem("sq-camp",camp);
+    var html="<h3>"+(camp==="ultra"?"⚔️ Choisis ta chanson Himra":"👌 Choisis ta chanson Didi B")+"</h3>";
+    chansons[camp].forEach(function(t,i){
+      html+='<button class="vip-song" data-t="'+t+'" style="width:100%;padding:14px;margin:6px 0;border:2px solid #fff;border-radius:14px;background:#222;color:#fff;font-weight:900;text-align:left">'+(i+1)+'. '+t+'</button>';
+    });
+    document.getElementById("vip-songs").innerHTML=html;
+    document.getElementById("vip-write").style.display="none";
+    document.querySelectorAll(".vip-song").forEach(function(s){
+      s.onclick=function(){
+        titre=s.dataset.t;
+        document.getElementById("vip-title").textContent="🎤 "+titre;
+        document.getElementById("vip-lyrics").value="";
+        document.getElementById("vip-result").innerHTML="";
+        document.getElementById("vip-write").style.display="block";
+        document.getElementById("vip-write").scrollIntoView({behavior:"smooth"});
+      };
+    });
+  };
+});
+document.getElementById("vip-correct").onclick=function(){
+  var texte=document.getElementById("vip-lyrics").value.trim().toLowerCase();
+  var mots=texte.split(/\s+/).filter(Boolean);
+  if(mots.length<10){ alert("Écris au moins 10 mots pour être corrigé."); return; }
+  var uniques=[...new Set(mots)].length;
+  var motsTitre=titre.toLowerCase().split(/\s+/);
+  var bonus=motsTitre.filter(function(m){return texte.includes(m);}).length*10;
+  var note=Math.min(100, Math.round(uniques*1.2)+bonus);
+  var niveau=note>=80?"🔥 VRAI FAN, tu maîtrises !":note>=55?"💪 Bon niveau, encore un effort":"👀 Tu connais un peu, réécoute le son";
+  var campNom=camp==="ultra"?"ULTRA ⚔️":"CONSPIRATION 👌";
+  var defi=encodeURIComponent("👑 DUEL VIP SYLLA-QUIZ\nJe suis "+campNom+"\nSur « "+titre+" », j'ai eu "+note+"/100.\nToi de l'autre camp, tu peux faire mieux ?\nhttps://gavisylla64-ui.github.io/foden-quiz/");
+  document.getElementById("vip-result").innerHTML=
+    '<div style="background:#fff;color:#111;border-radius:18px;padding:18px;text-align:center">'
+    +'<h2>'+note+'/100</h2><p><b>'+niveau+'</b></p>'
+    +'<p>'+mots.length+' mots écrits · Camp '+campNom+'</p>'
+    +'<a href="https://wa.me/?text='+defi+'" style="display:block;padding:15px;border-radius:14px;background:#25D366;color:#fff;font-weight:900;text-decoration:none">📲 Défier l’autre camp sur WhatsApp</a></div>';
+};
+setInterval(majBouton,1000); majBouton();
+})();
+</script>
 </body>
 </html>
