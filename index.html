@@ -780,5 +780,88 @@ document.addEventListener("click", function(e){
 }, true);
 })();
 </script>
+<!-- SYLLA-QUIZ : coins + duel + tournoi + pass -->
+<button id="sq-wallet" style="position:fixed;top:12px;left:12px;z-index:10003;border:3px solid #000;border-radius:999px;background:#ffd700;padding:10px 16px;font-weight:900;font-size:16px">💰 <span id="sq-coins">0</span> coins</button>
+
+<div id="sq-money" style="display:none;position:fixed;inset:0;z-index:10004;background:rgba(0,0,0,.75);overflow:auto;padding:18px">
+  <div style="background:#fff;border:4px solid #000;border-radius:24px;max-width:460px;margin:30px auto;padding:20px;font-family:Arial">
+    <button id="sq-close" style="float:right;font-size:22px;border:0;background:none">✖</button>
+    <h2>💰 Mon portefeuille</h2>
+    <p><b><span id="sq-coins2">0</span> coins</b> · Pass Duel : <b id="sq-pass">0</b></p>
+
+    <h3>1. Recharger avec Wave / Orange</h3>
+    <button class="sq-pack" data-coins="200" data-prix="200" style="width:100%;padding:14px;margin:6px 0;border:3px solid #000;border-radius:14px;background:#ffe45e;font-weight:900">200 F = 200 coins</button>
+    <button class="sq-pack" data-coins="600" data-prix="500" style="width:100%;padding:14px;margin:6px 0;border:3px solid #000;border-radius:14px;background:#ffe45e;font-weight:900">500 F = 600 coins ⭐</button>
+    <button class="sq-pack" data-coins="1500" data-prix="1000" style="width:100%;padding:14px;margin:6px 0;border:3px solid #000;border-radius:14px;background:#ffe45e;font-weight:900">1 000 F = 1 500 coins</button>
+
+    <h3>2. ⚔️ Duel à coins</h3>
+    <p>Tu mises, ton adversaire mise pareil, le gagnant prend le pot moins 10%.</p>
+    <button class="sq-duel" data-mise="100" style="padding:12px;border:3px solid #000;border-radius:14px;background:#7CFC00;font-weight:900">Miser 100</button>
+    <button class="sq-duel" data-mise="200" style="padding:12px;border:3px solid #000;border-radius:14px;background:#7CFC00;font-weight:900">Miser 200</button>
+    <button class="sq-duel" data-mise="500" style="padding:12px;border:3px solid #000;border-radius:14px;background:#7CFC00;font-weight:900">Miser 500</button>
+
+    <h3>3. 🏆 Tournoi sponsorisé</h3>
+    <p>Pass Tournoi : 200 coins. Prix offert par le sponsor, pas par les mises des joueurs.</p>
+    <button id="sq-tournoi" style="width:100%;padding:14px;border:3px solid #000;border-radius:14px;background:#87CEEB;font-weight:900">Entrer au tournoi : 200 coins</button>
+
+    <h3>4. 👑 Pass Duel VIP</h3>
+    <button id="sq-vip" style="width:100%;padding:14px;border:3px solid #000;border-radius:14px;background:#DDA0DD;font-weight:900">Acheter 1 Pass Duel : 200 coins</button>
+  </div>
+</div>
+
+<script>
+(function(){
+// ⚠️ Remplace par tes vrais liens CinetPay quand tu les auras
+var LIENS = {
+  "200": "COLLE_TON_LIEN_CINETPAY_200F_ICI",
+  "500": "COLLE_TON_LIEN_CINETPAY_500F_ICI",
+  "1000": "COLLE_TON_LIEN_CINETPAY_1000F_ICI"
+};
+function get(k,d){ var v=localStorage.getItem(k); return v===null?d:parseInt(v); }
+function set(k,v){ localStorage.setItem(k,v); afficher(); }
+function coins(){ return get("sq-coins", 200); } // 200 coins offerts au départ
+function afficher(){
+  document.getElementById("sq-coins").textContent = coins();
+  document.getElementById("sq-coins2").textContent = coins();
+  document.getElementById("sq-pass").textContent = get("sq-pass",0);
+}
+document.getElementById("sq-wallet").onclick=function(){
+  document.getElementById("sq-money").style.display="block"; afficher();
+};
+document.getElementById("sq-close").onclick=function(){
+  document.getElementById("sq-money").style.display="none";
+};
+document.querySelectorAll(".sq-pack").forEach(function(b){
+  b.onclick=function(){
+    var lien = LIENS[b.dataset.prix];
+    if(lien.indexOf("COLLE_")===0){ alert("Paiement pas encore branché. Crée d'abord ton lien CinetPay "+b.dataset.prix+" F."); return; }
+    localStorage.setItem("sq-attente", b.dataset.coins);
+    location.href = lien;
+  };
+});
+document.querySelectorAll(".sq-duel").forEach(function(b){
+  b.onclick=function(){
+    var mise=parseInt(b.dataset.mise);
+    if(coins()<mise){ alert("Pas assez de coins. Recharge d'abord 💰"); return; }
+    set("sq-coins", coins()-mise);
+    localStorage.setItem("sq-mise-duel", mise);
+    alert("Mise de "+mise+" coins bloquée ⚔️ Lance maintenant ton mode Duel. Si tu gagnes, tu récupères "+Math.floor(mise*2*0.9)+" coins.");
+    document.getElementById("sq-money").style.display="none";
+  };
+});
+document.getElementById("sq-tournoi").onclick=function(){
+  if(coins()<200){ alert("Pas assez de coins. Recharge d'abord 💰"); return; }
+  set("sq-coins", coins()-200);
+  alert("Tu es inscrit au tournoi 🏆 Bonne chance !");
+};
+document.getElementById("sq-vip").onclick=function(){
+  if(coins()<200){ alert("Pas assez de coins. Recharge d'abord 💰"); return; }
+  set("sq-coins", coins()-200);
+  set("sq-pass", get("sq-pass",0)+1);
+  alert("Pass Duel ajouté 👑");
+};
+afficher();
+})();
+</script>
 </body>
 </html>
