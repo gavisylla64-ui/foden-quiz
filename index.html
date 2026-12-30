@@ -977,8 +977,10 @@ setInterval(majBouton,1000); majBouton();
 body {
   padding-bottom: 120px !important;
 }
-#feedback, .feedback {
-  bottom: 88px !important;
+#feedback, .feedback,
+[id*="feedback"], [class*="feedback"] {
+  transform: translateY(-95px) !important;
+  z-index: 9999 !important;
 }
 </style>
 </body>
