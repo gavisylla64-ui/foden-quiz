@@ -983,5 +983,136 @@ body {
   z-index: 9999 !important;
 }
 </style>
+<!-- DUEL VIP : correction des paroles -->
+<button id="dv-open" style="position:fixed;bottom:18px;right:12px;z-index:10004;border:3px solid #000;border-radius:30px;background:#111;color:#ffd700;padding:12px 16px;font-weight:900">👑 DUEL VIP</button>
+
+<div id="dv-box" style="display:none;position:fixed;inset:0;z-index:10005;background:#000;color:#fff;overflow:auto;padding:16px;font-family:Arial">
+  <div style="max-width:540px;margin:20px auto">
+    <button id="dv-close" style="float:right;font-size:22px;background:none;border:0;color:#fff">✖</button>
+    <h2 style="text-align:center">👑 DUEL VIP<br>ULTRA ⚔️ vs CONSPIRATION 👌</h2>
+    <p style="text-align:center">Tu es de quel camp ?</p>
+    <button class="dv-camp" data-camp="ULTRA" style="width:100%;padding:16px;margin:6px 0;border-radius:16px;border:3px solid #ffd700;background:#111;color:#fff;font-weight:900">⚔️ HIMRA : ULTRA</button>
+    <button class="dv-camp" data-camp="CONSPI" style="width:100%;padding:16px;margin:6px 0;border-radius:16px;border:3px solid #00d5ff;background:#111;color:#fff;font-weight:900">👌 DIDI B : CONSPIRATION</button>
+
+    <div id="dv-game" style="display:none">
+      <h3 id="dv-title"></h3>
+      <p>⏱️ Temps restant : <b id="dv-time">60</b> secondes</p>
+      <p>Écris les paroles que tu connais, sans regarder sur internet :</p>
+      <textarea id="dv-text" rows="7" placeholder="Écris les paroles ici..." style="width:100%;padding:14px;border-radius:14px;font-size:16px;box-sizing:border-box"></textarea>
+      <button id="dv-finish" style="width:100%;padding:16px;margin-top:10px;border:0;border-radius:14px;background:#ffd700;font-weight:900">✅ Terminer et voir ma note</button>
+    </div>
+
+    <div id="dv-result" style="display:none;background:#fff;color:#111;border-radius:18px;padding:18px;margin-top:16px"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+/* 1) TES EXTRAITS : remplace les exemples par 30 a 40 mots par chanson */
+var EXTRAITS = {
+  ULTRA: [
+    {titre:"Vêtements - Himra", paroles:"COLLE ICI LE PETIT EXTRAIT DE VETEMENTS"},
+    {titre:"Banger - Himra", paroles:"COLLE ICI LE PETIT EXTRAIT DE BANGER"},
+    {titre:"Number One - Himra", paroles:"COLLE ICI LE PETIT EXTRAIT DE NUMBER ONE"}
+  ],
+  CONSPI: [
+    {titre:"En Haut - Didi B", paroles:"COLLE ICI LE PETIT EXTRAIT DE EN HAUT"},
+    {titre:"Tala - Didi B", paroles:"COLLE ICI LE PETIT EXTRAIT DE TALA"},
+    {titre:"Good Vibes - Didi B", paroles:"COLLE ICI LE PETIT EXTRAIT DE GOOD VIBES"}
+  ]
+};
+
+/* 2) Ecritures acceptees : ajoute tes variantes nouchi ici */
+var VARIANTES = { "dje":"djai", "djè":"djai", "ya":"y'a", "yà":"y'a" };
+
+var camp="", extrait=null, timer=null, reste=60, debut=0;
+var $ = function(id){ return document.getElementById(id); };
+
+function nettoyer(s){
+  s = (s||"").toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]/g," ")
+    .replace(/\s+/g," ").trim();
+  if(!s) return [];
+  return s.split(" ").map(function(m){ return VARIANTES[m] || m; });
+}
+function distance(a,b){
+  var m=[];
+  for(var i=0;i<=b.length;i++) m[i]=[i];
+  for(var j=0;j<=a.length;j++) m[0][j]=j;
+  for(i=1;i<=b.length;i++) for(j=1;j<=a.length;j++)
+    m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[j-1]===b[i-1]?0:1));
+  return m[b.length][a.length];
+}
+function corriger(joueur, reference){
+  var j=nettoyer(joueur), r=nettoyer(reference);
+  var points=0, fautes=0, html="";
+  var total=Math.max(r.length, j.length);
+  for(var i=0;i<total;i++){
+    if(j[i] && r[i] && j[i]===r[i]){ points+=1; html+='<span style="color:green;font-weight:700">'+j[i]+'</span> '; }
+    else if(j[i] && r[i] && distance(j[i],r[i])<=2 && r[i].length>3){ points+=0.5; fautes++; html+='<span style="color:#e69c00;font-weight:700">'+j[i]+'</span> '; }
+    else { fautes++; if(j[i]) html+='<span style="color:red;font-weight:700">'+j[i]+'</span> '; if(!j[i] && r[i]) html+='<span style="color:red">_____</span> '; }
+  }
+  var note = r.length ? Math.round(points/r.length*100) : 0;
+  return {note:Math.min(note,100), fautes:fautes, mots:j.length, html:html};
+}
+function demarrer(c){
+  camp=c;
+  var liste=EXTRAITS[camp];
+  extrait=liste[Math.floor(Math.random()*liste.length)];
+  $("dv-game").style.display="block";
+  $("dv-result").style.display="none";
+  $("dv-title").textContent="🎤 "+extrait.titre;
+  $("dv-text").value=""; $("dv-text").disabled=false;
+  reste=60; debut=Date.now(); $("dv-time").textContent=reste;
+  clearInterval(timer);
+  timer=setInterval(function(){
+    reste--; $("dv-time").textContent=reste;
+    if(reste<=0) terminer();
+  },1000);
+  $("dv-text").focus();
+}
+function terminer(){
+  if(!extrait) return;
+  clearInterval(timer);
+  $("dv-text").disabled=true;
+  var temps=Math.round((Date.now()-debut)/1000);
+  var res=corriger($("dv-text").value, extrait.paroles);
+  extrait=null;
+
+  var params=new URLSearchParams(location.search);
+  var advNote=parseInt(params.get("note")||"-1");
+  var advFautes=parseInt(params.get("fautes")||"999");
+  var advTemps=parseInt(params.get("temps")||"999");
+  var verdict="";
+  if(advNote>=0){
+    if(res.note>advNote || (res.note===advNote && res.fautes<advFautes) || (res.note===advNote && res.fautes===advFautes && temps<advTemps))
+      verdict="<h3>🏆 TU GAGNES LE DUEL !</h3>";
+    else if(res.note===advNote && res.fautes===advFautes && temps===advTemps)
+      verdict="<h3>🤝 ÉGALITÉ PARFAITE</h3>";
+    else verdict="<h3>😤 TU PERDS LE DUEL</h3>";
+    verdict+="<p>Adversaire : "+advNote+"/100 · "+advFautes+" fautes · "+advTemps+"s</p>";
+  }
+
+  var lien=location.origin+location.pathname+"?note="+res.note+"&fautes="+res.fautes+"&temps="+temps;
+  var texte=encodeURIComponent("👑 DUEL VIP ULTRA vs CONSPIRATION\nJ'ai fait "+res.note+"/100 avec "+res.fautes+" fautes, camp "+camp+".\nFais mieux que moi ici : "+lien);
+
+  $("dv-result").style.display="block";
+  $("dv-result").innerHTML =
+    "<h2 style='text-align:center'>"+res.note+"/100</h2>"+
+    "<p style='text-align:center'>"+res.mots+" mots écrits · "+res.fautes+" fautes · "+temps+" secondes · Camp "+camp+"</p>"+
+    "<p>"+res.html+"</p>"+
+    "<p style='font-size:13px'>🟢 correct · 🟡 presque correct · 🔴 faux ou oublié</p>"+
+    verdict+
+    "<a href='https://wa.me/?text="+texte+"' style='display:block;text-align:center;background:#25D366;color:#fff;padding:15px;border-radius:14px;font-weight:900;text-decoration:none'>📲 Défier l'autre camp sur WhatsApp</a>";
+}
+
+$("dv-open").onclick=function(){ $("dv-box").style.display="block"; };
+$("dv-close").onclick=function(){ $("dv-box").style.display="none"; clearInterval(timer); };
+document.querySelectorAll(".dv-camp").forEach(function(b){ b.onclick=function(){ demarrer(b.dataset.camp); }; });
+$("dv-finish").onclick=terminer;
+$("dv-text").addEventListener("paste",function(e){ e.preventDefault(); alert("🚫 Copier-coller interdit ! Écris de mémoire."); });
+})();
+</script>
 </body>
 </html>
