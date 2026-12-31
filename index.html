@@ -1114,5 +1114,32 @@ $("dv-finish").onclick=terminer;
 $("dv-text").addEventListener("paste",function(e){ e.preventDefault(); alert("🚫 Copier-coller interdit ! Écris de mémoire."); });
 })();
 </script>
+<!-- Brancher le duel dans le bouton ULTRA vs CONSPI -->
+<script>
+(function(){
+  function brancher(){
+    var flottant = document.getElementById("dv-open");
+    if(flottant) flottant.style.display = "none";
+
+    document.querySelectorAll("button, a, div").forEach(function(el){
+      if(el.id === "dv-open") return;
+      var t = (el.textContent || "").trim();
+      if(t.indexOf("ULTRA vs CONSPI") !== -1 && t.length < 40){
+        el.textContent = "👑 DUEL VIP : ULTRA vs CONSPI";
+        el.style.cursor = "pointer";
+        el.onclick = function(e){
+          e.preventDefault();
+          e.stopPropagation();
+          document.getElementById("dv-box").style.display = "block";
+          return false;
+        };
+      }
+    });
+  }
+  brancher();
+  setTimeout(brancher, 500);
+  setTimeout(brancher, 1500);
+})();
+</script>
 </body>
 </html>
