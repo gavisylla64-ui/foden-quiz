@@ -1141,5 +1141,35 @@ $("dv-text").addEventListener("paste",function(e){ e.preventDefault(); alert("�
   setTimeout(brancher, 1500);
 })();
 </script>
+<!-- Bouton forfait -->
+<script>
+(function(){
+  function ajouterForfait(){
+    if(document.getElementById("dv-forfait")) return;
+    var finir = document.getElementById("dv-finish");
+    if(!finir) return;
+
+    var b = document.createElement("button");
+    b.id = "dv-forfait";
+    b.textContent = "🏳️ Djo je signe forfait 😂";
+    b.style.cssText = "width:100%;padding:16px;margin-top:10px;border:3px solid #ff3b30;border-radius:14px;background:#111;color:#fff;font-weight:900;font-size:16px";
+    finir.parentNode.insertBefore(b, finir.nextSibling);
+
+    b.onclick = function(){
+      if(!confirm("🏳️ Tu signes forfait ? Tu auras 0/100 😂")) return;
+      var zone = document.getElementById("dv-text");
+      zone.value = "";
+      finir.click();
+      setTimeout(function(){
+        var res = document.getElementById("dv-result");
+        res.innerHTML = "<h3 style='text-align:center'>🏳️ FORFAIT SIGNÉ 😂</h3><p style='text-align:center'>Il connaît pas les paroles de son propre artiste !</p>" + res.innerHTML;
+      }, 100);
+    };
+  }
+  ajouterForfait();
+  setTimeout(ajouterForfait, 500);
+  setTimeout(ajouterForfait, 1500);
+})();
+</script>
 </body>
 </html>
